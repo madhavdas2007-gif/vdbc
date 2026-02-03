@@ -1,0 +1,329 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Advanced Attendance Portal | V D B College Kuzhuppilly</title>
+<style>
+body { font-family:"Segoe UI",Arial,sans-serif; background: linear-gradient(135deg,#dbeafe,#eff6ff); margin:0; padding:20px;}
+h1,h2,h3 { text-align:center; color:#1e3a8a;}
+.container { max-width:1200px; margin:auto; background:white; padding:20px; border-radius:12px; box-shadow:0 6px 20px rgba(0,0,0,0.1);}
+button { padding:10px 16px; border:none; border-radius:8px; background:#2563eb; color:white; font-size:14px; cursor:pointer; }
+button:hover { background:#1e40af; }
+input[type="text"], input[type="password"], input[type="date"], select { padding:8px; border-radius:6px; border:1px solid #cbd5e1; font-size:14px; }
+table { width:100%; border-collapse:collapse; margin-top:15px;}
+th, td { border:1px solid #cbd5e1; padding:8px; text-align:center;}
+th { background:#2563eb; color:white;}
+tr:nth-child(even){background:#f1f5f9;}
+.hidden { display:none;}
+.login-box { max-width:500px; margin:80px auto; background:white; padding:30px; border-radius:12px; box-shadow:0 6px 20px rgba(0,0,0,0.1); text-align:center;}
+.login-box input { width:100%; margin-bottom:12px; padding:10px; font-size:14px;}
+.badge-present { color:green; font-weight:bold;}
+.badge-absent { color:red; font-weight:bold;}
+footer { text-align:center; margin-top:20px; color:#475569; font-size:14px;}
+.top-bar h2 { margin:0; font-size:20px; }
+.top-bar button { font-size:14px; padding:6px 12px; }
+</style>
+</head>
+<body>
+
+<!-- LOGIN PAGE -->
+<div id="loginPage" class="login-box">
+<h1>V D B COLLEGE KUZHUPPILLY (AUTONOMOUS)</h1>
+<h2>Advanced Attendance Portal</h2>
+<input type="text" id="username" placeholder="Username / Register No">
+<input type="password" id="password" placeholder="Password">
+<button onclick="login()">Login</button>
+<p id="loginMsg" style="color:red;"></p>
+</div>
+
+<!-- TEACHER PORTAL -->
+<div id="teacherPortal" class="container hidden">
+<div class="top-bar" style="display:flex; justify-content:space-between; align-items:center; margin-bottom:15px;">
+<h2>V D B COLLEGE KUZHUPPILLY (AUTONOMOUS)</h2>
+<button onclick="logout()">Logout</button>
+</div>
+
+<h1>Teacher Attendance Portal (5 Period System)</h1>
+<div style="display:flex; gap:10px; flex-wrap:wrap; justify-content:center; margin-bottom:10px;">
+<label>Class:
+<select id="classSelect"><option value="BSc Electronics">BSc Electronics</option></select>
+</label>
+<label>Date:
+<input type="date" id="attendanceDate">
+</label>
+<label>Subject:
+<select id="subjectSelect">
+<option value="DIGITAL ELECTRONICS">DIGITAL ELECTRONICS</option>
+<option value="PYTHON PROGRAMMING">PYTHON PROGRAMMING</option>
+<option value="Fundamentals OF OS AND LINUX">Fundamentals OF OS AND LINUX</option>
+<option value="ENGLISH FOR SCIENCE PART II">ENGLISH FOR SCIENCE PART II</option>
+<option value="MDC">MDC</option>
+</select>
+</label>
+<label>Period:
+<select id="periodSelect">
+<option value="1">Period 1</option>
+<option value="2">Period 2</option>
+<option value="3">Period 3</option>
+<option value="4">Period 4</option>
+<option value="5">Period 5</option>
+</select>
+</label>
+<button onclick="loadStudents()">Load Students</button>
+<button onclick="saveAttendance()">Save Attendance</button>
+<button onclick="clearAttendance()">Clear Attendance</button>
+</div>
+
+<div id="attendanceSection" class="hidden">
+<table id="attendanceTable">
+<thead>
+<tr><th>Register No</th><th>Name</th><th>Present</th><th>Absent</th></tr>
+</thead>
+<tbody></tbody>
+</table>
+</div>
+
+<h3>Class Summary Report</h3>
+<div style="display:flex; gap:10px; flex-wrap:wrap; justify-content:center; margin-bottom:10px;">
+  <button onclick="viewReport()">View Class Report</button>
+  <button onclick="printClassReport()">Print Class Report</button>
+</div>
+<div id="reportSection" class="hidden">
+<table id="reportTable">
+<thead>
+<tr><th>Register No</th><th>Name</th><th>Total Days</th><th>Present Days</th><th>Absent Days</th><th>Attendance %</th></tr>
+</thead>
+<tbody></tbody>
+</table>
+</div>
+</div>
+
+<!-- STUDENT PORTAL -->
+<div id="studentPortal" class="container hidden">
+<div class="top-bar" style="display:flex; justify-content:space-between; align-items:center; margin-bottom:15px;">
+<h2>V D B COLLEGE KUZHUPPILLY (AUTONOMOUS)</h2>
+<button onclick="logout()">Logout</button>
+</div>
+
+<h1>Student Attendance Dashboard</h1>
+<p style="text-align:center;" id="studentName"></p>
+
+<h3>📅 Day-wise Attendance</h3>
+<table id="studentDayTable">
+<thead><tr><th>Date</th><th>Periods Present</th><th>Periods Absent</th><th>Day Attendance</th></tr></thead>
+<tbody></tbody>
+</table>
+
+<h3 style="margin-top:20px;">📚 Subject-wise Attendance</h3>
+<table id="studentSubjectTable">
+<thead><tr><th>Subject</th><th>Total Periods</th><th>Present</th><th>Absent</th><th>Attendance %</th></tr></thead>
+<tbody></tbody>
+</table>
+<h2 id="studentSummary"></h2>
+</div>
+
+<footer>
+© 2026 V D B College Kuzhuppilly | Attendance Management System
+</footer>
+
+<script>
+// STUDENT DB
+const studentsDB = { "BSc Electronics":[
+{ reg:"VDB101",name:"ANADHU"},{ reg:"VDB102",name:"ARUN"},{ reg:"VDB103",name:"ARJUN"},{ reg:"VDB104",name:"BENET"},{ reg:"VDB105",name:"CATHRINE"},{ reg:"VDB106",name:"CATE"},{ reg:"VDB107",name:"DENZIL"},{ reg:"VDB108",name:"ENOCH"},{ reg:"VDB109",name:"ELVIN"},{ reg:"VDB110",name:"FEBHA"},{ reg:"VDB111",name:"LASHMAN"},{ reg:"VDB112",name:"LASHUTHA"},{ reg:"VDB113",name:"MADHAV"},{ reg:"VDB114",name:"MANU"},{ reg:"VDB115",name:"MEGHNA"},{ reg:"VDB116",name:"NEETHU"},{ reg:"VDB117",name:"NIKIL"},{ reg:"VDB118",name:"RAHUL"},{ reg:"VDB119",name:"ROHIT"},{ reg:"VDB120",name:"SACHIN"},{ reg:"VDB121",name:"SANJAY"},{ reg:"VDB122",name:"SNEHA"},{ reg:"VDB123",name:"SONU"},{ reg:"VDB124",name:"SREE"},{ reg:"VDB125",name:"THOMAS"},{ reg:"VDB126",name:"VARUN"},{ reg:"VDB127",name:"VINAY"},{ reg:"VDB128",name:"VISHNU"},{ reg:"VDB129",name:"YADHU"},{ reg:"VDB130",name:"ZAKIR"}]};
+
+// LOGIN
+const TEACHER_USER="admin",TEACHER_PASS="vdbc123",STUDENT_PASS="student123";
+let loggedStudent=null;
+
+function login(){
+  const u=document.getElementById("username").value.trim().toUpperCase();
+  const p=document.getElementById("password").value;
+  if(u===TEACHER_USER.toUpperCase() && p===TEACHER_PASS){
+    document.getElementById("loginPage").classList.add("hidden");
+    document.getElementById("teacherPortal").classList.remove("hidden");
+    return;
+  }
+  const cls="BSc Electronics";
+  const found = studentsDB[cls].find(s=>s.reg===u);
+  if(found && p===STUDENT_PASS){
+    loggedStudent=found;
+    document.getElementById("loginPage").classList.add("hidden");
+    document.getElementById("studentPortal").classList.remove("hidden");
+    loadStudentAttendance();
+    return;
+  }
+  document.getElementById("loginMsg").innerText="Invalid username or password";
+}
+
+function logout(){
+  document.getElementById("teacherPortal").classList.add("hidden");
+  document.getElementById("studentPortal").classList.add("hidden");
+  document.getElementById("loginPage").classList.remove("hidden");
+}
+
+// TEACHER FUNCTIONS
+function loadStudents(){
+  const cls=document.getElementById("classSelect").value;
+  const date=document.getElementById("attendanceDate").value;
+  if(!date){alert("Select date"); return;}
+  const tbody=document.querySelector("#attendanceTable tbody");
+  tbody.innerHTML="";
+  studentsDB[cls].forEach((s,i)=>{
+    const tr=document.createElement("tr");
+    tr.innerHTML=`<td>${s.reg}</td><td>${s.name}</td>
+      <td><input type="radio" name="att_${i}" value="P" checked></td>
+      <td><input type="radio" name="att_${i}" value="A"></td>`;
+    tbody.appendChild(tr);
+  });
+  document.getElementById("attendanceSection").classList.remove("hidden");
+}
+
+function saveAttendance(){
+  const cls=document.getElementById("classSelect").value;
+  const date=document.getElementById("attendanceDate").value;
+  const subject=document.getElementById("subjectSelect").value;
+  const period=document.getElementById("periodSelect").value;
+  if(!date){alert("Select date first"); return;}
+  const records=[];
+  studentsDB[cls].forEach((s,i)=>{
+    const status=document.querySelector(`input[name="att_${i}"]:checked`).value;
+    records.push({reg:s.reg,name:s.name,status});
+  });
+  const key=`attendance_${cls}_${date}_P${period}_${subject}`;
+  localStorage.setItem(key,JSON.stringify(records));
+  alert(`Attendance saved for ${subject} - Period ${period} ✅`);
+}
+
+function clearAttendance(){
+  const cls=document.getElementById("classSelect").value;
+  const date=document.getElementById("attendanceDate").value;
+  const subject=document.getElementById("subjectSelect").value;
+  const period=document.getElementById("periodSelect").value;
+  if(!date){alert("Select date first"); return;}
+  const key=`attendance_${cls}_${date}_P${period}_${subject}`;
+  if(localStorage.getItem(key)){
+    if(confirm(`Delete attendance for ${subject} - Period ${period} on ${date}?`)){
+      localStorage.removeItem(key);
+      document.getElementById("attendanceSection").classList.add("hidden");
+      alert("Attendance cleared ✅");
+    }
+  } else alert("No attendance record found for selected options.");
+}
+
+// TEACHER REPORT
+function viewReport(){
+  const cls=document.getElementById("classSelect").value;
+  const report={};
+  const dayMap={};
+  for(let i=0;i<localStorage.length;i++){
+    const key=localStorage.key(i);
+    if(key.startsWith(`attendance_${cls}_`)){
+      const parts=key.split("_");
+      const date=parts[2]; const period=parts[3];
+      const subject=parts.slice(4).join("_");
+      const data=JSON.parse(localStorage.getItem(key));
+      if(!dayMap[date]) dayMap[date]={};
+      data.forEach(r=>{
+        if(!dayMap[date][r.reg]) dayMap[date][r.reg]={presentCount:0,absentCount:0,p1Absent:false};
+        if(r.status==="P") dayMap[date][r.reg].presentCount++;
+        else{ dayMap[date][r.reg].absentCount++; if(period==="P1") dayMap[date][r.reg].p1Absent=true; }
+      });
+    }
+  }
+  Object.keys(dayMap).forEach(date=>{
+    Object.keys(dayMap[date]).forEach(reg=>{
+      const d=dayMap[date][reg]; let dayCredit=1;
+      if(d.presentCount===0) dayCredit=0; else if(d.p1Absent) dayCredit=0.5;
+      if(!report[reg]) report[reg]={name: studentsDB[cls].find(s=>s.reg===reg).name,totalDays:0,dayCreditSum:0};
+      report[reg].totalDays++; report[reg].dayCreditSum+=dayCredit;
+    });
+  });
+  const tbody=document.querySelector("#reportTable tbody");
+  tbody.innerHTML="";
+  Object.keys(report).forEach(reg=>{
+    const r=report[reg]; const dayPercent=((r.dayCreditSum/r.totalDays)*100).toFixed(2);
+    const tr=document.createElement("tr");
+    tr.innerHTML=`<td>${reg}</td><td>${r.name}</td><td>${r.totalDays}</td><td>${r.dayCreditSum.toFixed(1)}</td><td>${(r.totalDays-r.dayCreditSum).toFixed(1)}</td><td>${dayPercent}%</td>`;
+    tbody.appendChild(tr);
+  });
+  document.getElementById("reportSection").classList.remove("hidden");
+}
+
+// PRINT CLASS REPORT
+function printClassReport(){
+  const reportTable = document.getElementById("reportTable");
+  if(!reportTable || reportTable.rows.length === 1){
+    alert("Please generate the class report first!");
+    return;
+  }
+  const newWin = window.open("", "_blank");
+  newWin.document.write(`<html><head><title>Class Report</title>
+    <style>
+      body { font-family: Arial; padding:20px; }
+      table { border-collapse: collapse; width:100%; }
+      th, td { border:1px solid #2563eb; padding:8px; text-align:center; }
+      th { background:#2563eb; color:white; }
+      tr:nth-child(even){background:#f1f5f9;}
+      h2 { text-align:center; color:#2563eb; }
+    </style></head><body>`);
+  newWin.document.write("<h2>V D B College Kuzhuppilly (Autonomous) - Class Report</h2>");
+  newWin.document.write(reportTable.outerHTML);
+  newWin.document.write("</body></html>");
+  newWin.document.close();
+  newWin.print();
+}
+
+// STUDENT VIEW
+function loadStudentAttendance(){
+  const cls="BSc Electronics";
+  const reg=loggedStudent.reg;
+  document.getElementById("studentName").innerHTML=`Welcome <b>${loggedStudent.name}</b> (${reg})`;
+  const dayMap={}, subjectMap={};
+  for(let i=0;i<localStorage.length;i++){
+    const key=localStorage.key(i);
+    if(key.startsWith(`attendance_${cls}_`)){
+      const parts=key.split("_"); const date=parts[2]; const period=parts[3];
+      const subject=parts.slice(4).join("_"); const data=JSON.parse(localStorage.getItem(key));
+      data.forEach(r=>{
+        if(r.reg===reg){
+          if(!dayMap[date]) dayMap[date]={present:0,absent:0,p1Absent:false};
+          if(!subjectMap[subject]) subjectMap[subject]={present:0,absent:0};
+          if(r.status==="P"){ dayMap[date].present++; subjectMap[subject].present++; }
+          else{ dayMap[date].absent++; subjectMap[subject].absent++; if(period==="P1") dayMap[date].p1Absent=true; }
+        }
+      });
+    }
+  }
+  // Day-wise
+  const dayTbody=document.querySelector("#studentDayTable tbody"); dayTbody.innerHTML="";
+  let totalDays=0,effectivePresentDays=0;
+  Object.keys(dayMap).sort().forEach(date=>{
+    const d=dayMap[date]; totalDays++;
+    let dayStatus="Full Day Present",dayCredit=1;
+    if(d.present===0) dayCredit=0, dayStatus="Full Day Absent";
+    else if(d.p1Absent) dayCredit=0.5, dayStatus="Half Day (1st Period Absent)";
+    effectivePresentDays+=dayCredit;
+    const tr=document.createElement("tr");
+    tr.innerHTML=`<td>${date}</td><td>${d.present}</td><td>${d.absent}</td><td>${dayStatus}</td>`;
+    dayTbody.appendChild(tr);
+  });
+  const dayPercent=totalDays?((effectivePresentDays/totalDays)*100).toFixed(2):0;
+
+  // Subject-wise
+  const subTbody=document.querySelector("#studentSubjectTable tbody"); subTbody.innerHTML="";
+  let totalPeriods=0,totalPresent=0;
+  Object.keys(subjectMap).forEach(sub=>{
+    const s=subjectMap[sub]; const tot=s.present+s.absent;
+    const per=tot?((s.present/tot)*100).toFixed(2):0;
+    totalPeriods+=tot; totalPresent+=s.present;
+    const tr=document.createElement("tr");
+    tr.innerHTML=`<td>${sub}</td><td>${tot}</td><td class="badge-present">${s.present}</td><td class="badge-absent">${s.absent}</td><td>${per}%</td>`;
+    subTbody.appendChild(tr);
+  });
+  const overallPercent=totalPeriods?((totalPresent/totalPeriods)*100).toFixed(2):0;
+  document.getElementById("studentSummary").innerText=`Overall Attendance: ${overallPercent}%`;
+}
+</script>
+</body>
+</html>
